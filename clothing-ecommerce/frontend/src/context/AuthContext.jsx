@@ -1,0 +1,48 @@
+import { createContext, useState, useEffect } from 'react';
+import api from '../services/api';
+
+const AuthContext = createContext();
+
+export const AuthProvider = ({ children }) => {
+    const [user, setUser] = useState(null);
+    const [loading, setLoading] = useState(true);
+
+    useEffect(() => {
+        const checkUserLoggedIn = async () => {
+
+            const storedUser = localStorage.getItem('userInfo');
+            if (storedUser) {
+                setUser(JSON.parse(storedUser));
+            }
+            setLoading(false);
+        };
+        checkUserLoggedIn();
+    }, []);
+
+    const login = async (email, password) => {
+        const { data } = await api.post('/auth/login', { email, password });
+        setUser(data);
+        localStorage.setItem('userInfo', JSON.stringify(data));
+    };
+
+    const register = async (name, email, password) => {
+        const { data } = await api.post('/auth/register', { name, email, password });
+        setUser(data);
+        localStorage.setItem('userInfo', JSON.stringify(data));
+    };
+
+    const logout = async () => {
+        await api.post('/auth/logout');
+        setUser(null);
+        localStorage.removeItem('userInfo');
+
+    };
+
+    return (
+        <AuthContext.Provider value={{ user, login, register, logout, loading }}>
+            {children}
+        </AuthContext.Provider>
+    );
+};
+
+export default AuthContext;
